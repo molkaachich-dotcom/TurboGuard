@@ -4,9 +4,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from turboguard.api import app
-from turboguard.data import SENSORS, SETTINGS, features, read
+from turboguard.data import SENSORS as RAW_SENSORS
+from turboguard.data import SETTINGS, USEFUL, features, read
 from turboguard.rag import Retriever
 from turboguard.store import Store
+from turboguard.view3d import SENSORS, engine_figure, sensor_states
 
 
 def test_features_use_only_the_past():
@@ -29,8 +31,15 @@ def test_retrieval_finds_compressor_note():
 def test_ingest_report_and_order():
     client = TestClient(app)
     row = read("test").iloc[0]
-    body = {"unit": 1, "cycle": 1, "settings": row[SETTINGS].tolist(), "sensors": row[SENSORS].tolist()}
+    body = {"unit": 1, "cycle": 1, "settings": row[SETTINGS].tolist(), "sensors": row[RAW_SENSORS].tolist()}
     assert client.post("/ingest", json=body).status_code == 200
     assert client.post("/ingest", json=body).status_code == 409
     assert "Engine 1" in client.get("/report/1").json()["report"]
     assert client.get("/report/999").status_code == 404
+
+
+def test_3d_view_covers_every_model_sensor():
+    engine = read("train").query("unit == 1").reset_index(drop=True)
+    states = sensor_states(engine, engine.head(50))
+    assert set(SENSORS) == set(USEFUL) == set(states.index)
+    assert len(engine_figure(states, "critical", "s11").data) == 2
