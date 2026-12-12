@@ -1,0 +1,4 @@
+.git
+mlruns
+*.db
+__pycache__

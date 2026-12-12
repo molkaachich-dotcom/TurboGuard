@@ -1,0 +1,16 @@
+pandas
+numpy
+scikit-learn
+lightgbm
+shap
+scipy
+joblib
+mlflow
+duckdb
+fastapi
+uvicorn
+streamlit
+requests
+httpx
+pytest
+ruff
